@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tournament Bracket Generator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #0f1117;
+  --bg2: #181c27;
+  --bg3: #1e2233;
+  --card: #1a1e2e;
+  --border: #2a2f45;
+  --gold: #c9a227;
+  --gold-light: #e8b930;
+  --gold-dim: #7a6015;
+  --green: #1e3a2f;
+  --green-border: #2d6b4a;
+  --text: #e8eaf0;
+  --text-dim: #6b7280;
+  --text-mid: #9ca3af;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Barlow', sans-serif;
+  min-height: 100vh;
+}
+
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 32px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  position: sticky; top: 0; z-index: 100;
+}
+.header-title {
+  display: flex; align-items: center; gap: 12px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 26px; font-weight: 800;
+  letter-spacing: 2px; text-transform: uppercase;
+}
+.btn-ghost {
+  display: flex; align-items: center; gap: 8px;
+  background: transparent; border: 1px solid var(--border);
+  color: var(--text-mid); padding: 9px 16px; border-radius: 8px;
+  cursor: pointer; font-family: 'Barlow', sans-serif; font-size: 14px;
+  transition: all 0.2s;
+}
+.btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+
+.main { max-width: 820px; margin: 0 auto; padding: 32px 24px; }
+
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* INPUT */
+.input-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 28px;
+}
+.input-label {
+  display: flex; align-items: center; gap: 8px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: var(--text-mid); margin-bottom: 14px;
+}
+textarea {
+  width: 100%; height: 260px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text);
+  font-family: 'Barlow', sans-serif; font-size: 15px; line-height: 1.8;
+  padding: 14px 16px; resize: vertical; outline: none;
+  transition: border-color 0.2s;
+}
+textarea:focus { border-color: var(--gold-dim); }
+textarea::placeholder { color: var(--text-dim); }
+
+.input-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 18px; gap: 12px; flex-wrap: wrap;
+}
+.count-label { font-size: 14px; color: var(--text-dim); }
+
+/* TOGGLE */
+.toggle-row {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 14px; color: var(--text-mid);
+  cursor: pointer; user-select: none;
+}
+.toggle-wrap { position: relative; width: 42px; height: 24px; }
+.toggle-wrap input { opacity: 0; width: 0; height: 0; position: absolute; }
+.toggle-slider {
+  position: absolute; inset: 0;
+  background: var(--border); border-radius: 24px;
+  transition: background 0.2s; cursor: pointer;
+}
+.toggle-slider::before {
+  content: ''; position: absolute;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--text-mid);
+  top: 3px; left: 3px;
+  transition: transform 0.2s, background 0.2s;
+}
+.toggle-wrap input:checked + .toggle-slider { background: var(--gold-dim); }
+.toggle-wrap input:checked + .toggle-slider::before {
+  transform: translateX(18px); background: var(--gold);
+}
+
+.btn-primary {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--gold); color: #0f1117;
+  border: none; padding: 13px 26px; border-radius: 8px;
+  cursor: pointer;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 16px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  transition: all 0.2s;
+}
+.btn-primary:hover { background: var(--gold-light); transform: translateY(-1px); }
+.btn-primary:disabled {
+  background: var(--border); color: var(--text-dim);
+  cursor: not-allowed; transform: none;
+}
+
+.instructions { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+.instr-item {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 14px 18px;
+}
+.instr-item h4 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 3px;
+}
+.instr-item p { font-size: 14px; color: var(--text-dim); }
+
+/* BRACKET */
+.bracket-header {
+  display: flex; align-items: flex-start;
+  justify-content: space-between; margin-bottom: 28px;
+}
+.bracket-title h2 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 26px; font-weight: 800;
+  letter-spacing: 2px; text-transform: uppercase;
+}
+.bracket-title p { font-size: 14px; color: var(--text-dim); margin-top: 2px; }
+
+.btn-secondary {
+  display: flex; align-items: center; gap: 8px;
+  background: transparent; border: 1px solid var(--border);
+  color: var(--text-mid); padding: 9px 16px; border-radius: 8px;
+  cursor: pointer; font-family: 'Barlow', sans-serif; font-size: 14px;
+  transition: all 0.2s; white-space: nowrap;
+}
+.btn-secondary:hover { border-color: var(--text-mid); color: var(--text); }
+
+.round-section { margin-bottom: 28px; }
+.round-label {
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px;
+}
+.badge-repesca {
+  background: #4a2020; color: #e07070;
+  font-size: 11px; padding: 2px 8px; border-radius: 4px;
+  font-family: 'Barlow', sans-serif; font-weight: 600; letter-spacing: 1px;
+}
+.badge-complete { color: #4ade80; font-size: 13px; font-weight: 500; }
+
+/* SEED BADGE */
+.seed-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--gold-dim); color: var(--gold-light);
+  font-size: 10px; font-weight: 700;
+  margin-right: 7px; flex-shrink: 0; font-family: 'Barlow Condensed', sans-serif;
+}
+.match-slot.right .seed-badge { margin-right: 0; margin-left: 7px; order: 2; }
+
+/* MATCH */
+.match-card {
+  display: flex; align-items: stretch;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; margin-bottom: 8px; overflow: hidden;
+  min-height: 54px; transition: border-color 0.15s;
+}
+.match-card.match-bye { opacity: 0.4; pointer-events: none; }
+.match-card:not(.match-bye):not(.locked-card):hover { border-color: var(--gold-dim); }
+
+.match-slot {
+  flex: 1; display: flex; align-items: center;
+  padding: 13px 18px; cursor: pointer;
+  transition: background 0.12s;
+  font-size: 15px; font-weight: 600;
+}
+.match-slot.right { justify-content: flex-end; }
+.match-slot.bye-slot {
+  cursor: default; font-style: italic;
+  color: var(--text-dim); font-weight: 400;
+}
+.match-slot:not(.bye-slot):not(.locked):hover {
+  background: rgba(201,162,39,0.09);
+}
+.match-slot.winner { background: var(--green); color: var(--text); }
+.match-slot.loser {
+  color: var(--text-dim); text-decoration: line-through; font-weight: 400;
+}
+.match-slot.locked { cursor: default; }
+
+/* PLACEHOLDER SLOT (future match - winner not decided yet) */
+.match-slot.placeholder {
+  cursor: default; font-style: italic;
+  color: var(--text-dim); font-weight: 500;
+  opacity: 0.8;
+}
+.match-card.has-placeholder { opacity: 0.92; }
+
+.match-vs {
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 10px; color: var(--gold); font-size: 16px; flex-shrink: 0;
+}
+
+/* ACTIONS */
+.round-actions {
+  display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap;
+}
+.btn-next {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--gold-light); color: #0f1117;
+  border: none; padding: 13px 28px; border-radius: 8px;
+  cursor: pointer;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 16px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  transition: all 0.2s;
+}
+.btn-next:hover { background: var(--gold); }
+.btn-next:disabled {
+  background: var(--border); color: var(--text-dim); cursor: not-allowed;
+}
+.btn-reshuffle {
+  display: flex; align-items: center; gap: 8px;
+  background: transparent; border: 1px solid var(--border);
+  color: var(--text-mid); padding: 13px 22px; border-radius: 8px;
+  cursor: pointer;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  transition: all 0.2s;
+}
+.btn-reshuffle:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+/* CHAMPION */
+.champion-card {
+  background: linear-gradient(135deg, #1a1608 0%, #241d0a 100%);
+  border: 1px solid var(--gold-dim);
+  border-radius: 12px; padding: 40px 28px;
+  text-align: center; margin-bottom: 28px;
+}
+.champion-crown { font-size: 40px; margin-bottom: 12px; }
+.champion-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 16px; font-weight: 700;
+  letter-spacing: 4px; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 8px;
+}
+.champion-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 36px; font-weight: 800;
+  color: var(--text); margin-bottom: 24px;
+}
+.btn-save {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: var(--gold-light); color: #0f1117;
+  border: none; padding: 13px 28px; border-radius: 8px;
+  cursor: pointer;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 16px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  transition: all 0.2s;
+}
+.btn-save:hover { background: var(--gold); }
+
+/* HISTORY */
+.history-empty {
+  text-align: center; color: var(--text-dim);
+  padding: 60px 0; font-size: 15px;
+}
+.history-item {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 18px 20px; margin-bottom: 10px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.history-item .champ { font-weight: 600; font-size: 16px; }
+.history-item .meta { font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+.history-item .gold-tag {
+  background: var(--gold-dim); color: var(--gold-light);
+  font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  padding: 3px 10px; border-radius: 4px; text-transform: uppercase;
+  white-space: nowrap;
+}
+.page-heading {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 22px; font-weight: 800;
+  letter-spacing: 2px; text-transform: uppercase;
+  margin-bottom: 20px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.champion-actions {
+  display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-title">🏆 Tournament Bracket Generator</div>
+  <button class="btn-ghost" onclick="showHistory()">⏱ History</button>
+</header>
+
+<div class="main">
+
+  <!-- SCREEN INPUT -->
+  <div id="screen-input" class="screen active">
+    <div class="input-card">
+      <div class="input-label">👥 Participants — one name per line</div>
+      <textarea id="participants-input"
+        placeholder="John Smith&#10;Jane Doe&#10;Mike Johnson&#10;Sarah Lee&#10;..."
+        oninput="updateCount()"></textarea>
+      <div class="input-footer">
+        <span class="count-label" id="count-label">0 participants</span>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
+          <label class="toggle-row" title="Losers from round 1 get a second chance">
+            <div class="toggle-wrap">
+              <input type="checkbox" id="repesca-toggle">
+              <span class="toggle-slider"></span>
+            </div>
+            Repechage
+          </label>
+          <label class="toggle-row" title="The first names in the list are seeds and are placed on opposite sides of the bracket">
+            <div class="toggle-wrap">
+              <input type="checkbox" id="seeding-toggle">
+              <span class="toggle-slider"></span>
+            </div>
+            Seeding
+          </label>
+        </div>
+        <button class="btn-primary" id="btn-gerar" disabled onclick="gerarBracket()">
+          ⇄ Generate Bracket
+        </button>
+      </div>
+      <!-- seeding hint, shown only when toggle is on -->
+      <div id="seeding-hint" style="display:none;margin-top:12px;padding:10px 14px;background:var(--bg3);border:1px solid var(--gold-dim);border-radius:8px;font-size:13px;color:var(--text-mid);">
+        ★ The first names in the list will be seeds. Order defines priority: 1st seed, 2nd seed, etc.
+      </div>
+    </div>
+    <div class="instructions">
+      <div class="instr-item">
+        <h4>1. Enter names</h4>
+        <p>Type participant names, one per line</p>
+      </div>
+      <div class="instr-item">
+        <h4>2. Select winners</h4>
+        <p>Click the winner's name in each match</p>
+      </div>
+      <div class="instr-item">
+        <h4>3. Advance rounds</h4>
+        <p>Winners play each other — enable repechage to give losers a second chance</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN BRACKET -->
+  <div id="screen-bracket" class="screen">
+    <div class="bracket-header">
+      <div class="bracket-title">
+        <h2>Bracket</h2>
+        <p id="bracket-subtitle">0 participants</p>
+      </div>
+      <button class="btn-secondary" onclick="voltarInput()">↺ New Bracket</button>
+    </div>
+    <div id="bracket-content"></div>
+  </div>
+
+  <!-- SCREEN HISTORY -->
+  <div id="screen-history" class="screen">
+    <div class="page-heading">
+      History
+      <button class="btn-ghost" onclick="voltarInput()">← Back</button>
+    </div>
+    <div id="history-list"></div>
+  </div>
+
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────
+let state = {
+  participants: [],
+  seeds: [],
+  withRepesca: false,
+  withSeeding: false,
+  winnersRounds: [],   // array of rounds; each round = array of match objects
+  repechageRounds: [], // separate repechage bracket (shown below)
+  champion: null,
+  totalParticipants: 0,
+};
+let history = JSON.parse(localStorage.getItem('chaveamento_history') || '[]');
+
+// Match object shape:
+// {
+//   id, roundIdx, matchIdx,
+//   left, right,          // player name | null (BYE) | {feeder:matchId} placeholder
+//   leftFrom, rightFrom,  // matchId that feeds this slot (or null if real player/bye)
+//   winner                // name | '__bye__' | null
+// }
+
+document.getElementById('seeding-toggle').addEventListener('change', function() {
+  document.getElementById('seeding-hint').style.display = this.checked ? 'block' : 'none';
+});
+
+// ── UTILS ──────────────────────────────────────────────────────────────────
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function nextPow2(n) {
+  let p = 1;
+  while (p < n) p *= 2;
+  return p;
+}
+
+function seededBracketOrder(names) {
+  const size = nextPow2(Math.max(names.length, 2));
+  const slots = new Array(size).fill(null);
+  function placeSeeds(seedList, positions) {
+    if (seedList.length === 0 || positions.length === 0) return;
+    if (seedList.length === 1) { slots[positions[0]] = seedList[0]; return; }
+    slots[positions[0]] = seedList[0];
+    if (seedList.length > 1) slots[positions[positions.length - 1]] = seedList[1];
+    const mid = Math.floor(positions.length / 2);
+    const leftPos  = positions.slice(1, mid);
+    const rightPos = positions.slice(mid, positions.length - 1);
+    const remaining = seedList.slice(2);
+    const leftSeeds  = remaining.filter((_, i) => i % 2 === 0);
+    const rightSeeds = remaining.filter((_, i) => i % 2 === 1);
+    placeSeeds(leftSeeds, leftPos);
+    placeSeeds(rightSeeds, rightPos);
+  }
+  placeSeeds(names, Array.from({ length: size }, (_, i) => i));
+  return slots;
+}
+
+// ── ROUND NAMING ───────────────────────────────────────────────────────────
+// Given total rounds and current round index, return a stage name.
+function roundName(roundIdx, totalRounds) {
+  const fromEnd = totalRounds - 1 - roundIdx; // 0 = final
+  const names = {
+    0: 'Final',
+    1: 'Semifinals',
+    2: 'Quarterfinals',
+    3: 'Round of 16',
+    4: 'Round of 32',
+    5: 'Round of 64',
+  };
+  if (names[fromEnd]) return names[fromEnd];
+  return `Round ${roundIdx + 1}`;
+}
+
+// ── COUNT ──────────────────────────────────────────────────────────────────
+function updateCount() {
+  const names = getNames();
+  document.getElementById('count-label').textContent =
+    `${names.length} participant${names.length !== 1 ? 's' : ''}`;
+  document.getElementById('btn-gerar').disabled = names.length < 2;
+}
+
+function getNames() {
+  return document.getElementById('participants-input').value
+    .split('\n').map(s => s.trim()).filter(Boolean);
+}
+
+// ── GENERATE FULL BRACKET ────────────────────────────────────────────────────
+let _matchCounter = 0;
+function newMatchId() { return 'm' + (_matchCounter++); }
+
+function gerarBracket() {
+  const names = getNames();
+  if (names.length < 2) return;
+
+  state.withRepesca = document.getElementById('repesca-toggle').checked;
+  state.withSeeding = document.getElementById('seeding-toggle').checked;
+  state.totalParticipants = names.length;
+  state.champion = null;
+  state.repechageRounds = [];
+  _matchCounter = 0;
+
+  let ordered;
+  if (state.withSeeding) {
+    ordered = seededBracketOrder(names);
+    state.seeds = names;
+  } else {
+    ordered = shuffle(names);
+    state.seeds = [];
+  }
+  state.participants = ordered;
+
+  // Build all winners-bracket rounds up front
+  const size = nextPow2(Math.max(ordered.length, 2));
+  const totalRounds = Math.log2(size);
+  const padded = [...ordered];
+  while (padded.length < size) padded.push(null);
+
+  const rounds = [];
+
+  // Round 0: real players
+  const r0 = [];
+  for (let i = 0; i < padded.length; i += 2) {
+    const m = {
+      id: newMatchId(), roundIdx: 0, matchIdx: i / 2,
+      left: padded[i], right: padded[i+1],
+      leftFrom: null, rightFrom: null,
+      winner: null,
+    };
+    // Auto-resolve BYEs
+    if (m.left === null && m.right === null) m.winner = '__bye__';
+    else if (m.left !== null && m.right === null) m.winner = m.left;
+    else if (m.left === null && m.right !== null) m.winner = m.right;
+    r0.push(m);
+  }
+  rounds.push(r0);
+
+  // Subsequent rounds: placeholders fed by previous round
+  let prevRound = r0;
+  for (let r = 1; r < totalRounds; r++) {
+    const round = [];
+    for (let i = 0; i < prevRound.length; i += 2) {
+      const m = {
+        id: newMatchId(), roundIdx: r, matchIdx: i / 2,
+        left: null, right: null,
+        leftFrom: prevRound[i].id,
+        rightFrom: prevRound[i+1] ? prevRound[i+1].id : null,
+        winner: null,
+      };
+      round.push(m);
+    }
+    rounds.push(round);
+    prevRound = round;
+  }
+
+  state.winnersRounds = rounds;
+
+  // Resolve any auto-advances (BYEs propagate forward immediately)
+  propagateAll();
+
+  document.getElementById('bracket-subtitle').textContent =
+    `${names.length} participant${names.length !== 1 ? 's' : ''}`;
+  showScreen('screen-bracket');
+  renderBracket();
+}
+
+// ── MATCH LOOKUP ─────────────────────────────────────────────────────────────
+function findMatch(id) {
+  for (const round of state.winnersRounds) {
+    for (const m of round) if (m.id === id) return m;
+  }
+  for (const round of state.repechageRounds) {
+    for (const m of round) if (m.id === id) return m;
+  }
+  return null;
+}
+
+// resolvedSlot: returns {name, isBye, isPlaceholder, feederLabel}
+function resolveSlot(match, side) {
+  const from = side === 'left' ? match.leftFrom : match.rightFrom;
+  const direct = side === 'left' ? match.left : match.right;
+
+  if (from) {
+    const feeder = findMatch(from);
+    if (feeder && feeder.winner && feeder.winner !== '__bye__') {
+      return { name: feeder.winner, isBye: false, isPlaceholder: false };
+    }
+    if (feeder && feeder.winner === '__bye__') {
+      // a bye-vs-bye feeder produces nothing
+      return { name: null, isBye: true, isPlaceholder: false };
+    }
+    // not decided yet -> placeholder
+    return { name: null, isBye: false, isPlaceholder: true, feederLabel: feederLabelFor(feeder) };
+  }
+  // direct slot
+  if (direct === null) return { name: null, isBye: true, isPlaceholder: false };
+  return { name: direct, isBye: false, isPlaceholder: false };
+}
+
+function feederLabelFor(feeder) {
+  if (!feeder) return 'Winner';
+  // Use stage + match number
+  const total = state.winnersRounds.length;
+  const isWinners = state.winnersRounds.some(rd => rd.includes(feeder));
+  if (isWinners) {
+    return `Winner ${shortStage(feeder.roundIdx, total)} #${feeder.matchIdx + 1}`;
+  }
+  return `Winner R#${feeder.matchIdx + 1}`;
+}
+
+function shortStage(roundIdx, totalRounds) {
+  const fromEnd = totalRounds - 1 - roundIdx;
+  const map = { 0: 'F', 1: 'SF', 2: 'QF', 3: 'R16', 4: 'R32', 5: 'R64' };
+  return map[fromEnd] || `R${roundIdx + 1}`;
+}
+
+// ── PROPAGATION ──────────────────────────────────────────────────────────────
+// Fill in left/right of downstream matches based on upstream winners,
+// and auto-resolve byes.
+function propagateAll() {
+  let changed = true;
+  let guard = 0;
+  while (changed && guard < 50) {
+    changed = false;
+    guard++;
+    for (const round of state.winnersRounds) {
+      for (const m of round) {
+        // populate slots from feeders
+        ['left', 'right'].forEach(side => {
+          const from = side === 'left' ? m.leftFrom : m.rightFrom;
+          if (!from) return;
+          const feeder = findMatch(from);
+          if (feeder && feeder.winner && feeder.winner !== '__bye__') {
+            if (m[side] !== feeder.winner) { m[side] = feeder.winner; changed = true; }
+          } else if (feeder && feeder.winner === '__bye__') {
+            if (m[side] !== null) { m[side] = null; changed = true; }
+          }
+        });
+        // auto-resolve byes (only when both slots are settled, i.e. not waiting on placeholders)
+        const leftSettled  = m.leftFrom  ? slotSettled(m, 'left')  : true;
+        const rightSettled = m.rightFrom ? slotSettled(m, 'right') : true;
+        if (m.winner === null && leftSettled && rightSettled) {
+          if (m.left === null && m.right === null) { m.winner = '__bye__'; changed = true; }
+          else if (m.left !== null && m.right === null) { m.winner = m.left; changed = true; }
+          else if (m.left === null && m.right !== null) { m.winner = m.right; changed = true; }
+        }
+      }
+    }
+  }
+  checkChampionFull();
+}
+
+// A slot is "settled" if its feeder has a decided winner (or no feeder).
+function slotSettled(m, side) {
+  const from = side === 'left' ? m.leftFrom : m.rightFrom;
+  if (!from) return true;
+  const feeder = findMatch(from);
+  return !!(feeder && feeder.winner !== null);
+}
+
+// ── SELECT WINNER ────────────────────────────────────────────────────────────
+function selectWinner(matchId, side) {
+  const m = findMatch(matchId);
+  if (!m) return;
+  const slot = resolveSlot(m, side);
+  if (slot.isBye || slot.isPlaceholder || !slot.name) return;
+
+  // Clear downstream if changing a previously-set winner
+  const newWinner = (m.winner === slot.name) ? null : slot.name;
+  m.winner = newWinner;
+
+  // Reset downstream matches that depended on this one
+  clearDownstream(m.id);
+  propagateAll();
+  renderBracket();
+}
+
+function clearDownstream(matchId) {
+  // Any match fed by matchId loses its populated slot + winner, recursively
+  for (const round of state.winnersRounds) {
+    for (const m of round) {
+      let touched = false;
+      if (m.leftFrom === matchId)  { m.left = null;  touched = true; }
+      if (m.rightFrom === matchId) { m.right = null; touched = true; }
+      if (touched) {
+        m.winner = null;
+        clearDownstream(m.id);
+      }
+    }
+  }
+}
+
+// ── CHAMPION ─────────────────────────────────────────────────────────────────
+function checkChampionFull() {
+  const lastRound = state.winnersRounds[state.winnersRounds.length - 1];
+  if (lastRound && lastRound.length === 1) {
+    const finalMatch = lastRound[0];
+    if (finalMatch.winner && finalMatch.winner !== '__bye__') {
+      state.champion = finalMatch.winner;
+      return;
+    }
+  }
+  state.champion = null;
+}
+
+// ── REPECHAGE ────────────────────────────────────────────────────────────────
+// Built once round 1 is fully decided. Losers of round 1 play a single-elim
+// mini-bracket shown as a separate section.
+function buildRepechage() {
+  if (!state.withRepesca) return;
+  const r1 = state.winnersRounds[0];
+  // Only build when every round-1 match is decided
+  const allDecided = r1.every(m => m.winner !== null);
+  if (!allDecided) { state.repechageRounds = []; return; }
+
+  // Collect real losers
+  const losers = r1
+    .filter(m => m.winner && m.winner !== '__bye__')
+    .map(m => (m.left === m.winner ? m.right : m.left))
+    .filter(Boolean);
+
+  if (losers.length < 2) { state.repechageRounds = []; return; }
+
+  // Preserve existing repechage winners if already built with same losers
+  const existingKey = state.repechageRounds.length
+    ? JSON.stringify(state.repechageRounds[0].map(m => [m.left, m.right]))
+    : null;
+
+  const ordered = shuffle(losers);
+  const size = nextPow2(losers.length);
+  const totalRounds = Math.log2(size);
+  const padded = [...ordered];
+  while (padded.length < size) padded.push(null);
+
+  const rounds = [];
+  const r0 = [];
+  for (let i = 0; i < padded.length; i += 2) {
+    const m = {
+      id: newMatchId(), roundIdx: 0, matchIdx: i/2, repechage: true,
+      left: padded[i], right: padded[i+1], leftFrom: null, rightFrom: null, winner: null,
+    };
+    if (m.left === null && m.right === null) m.winner = '__bye__';
+    else if (m.left !== null && m.right === null) m.winner = m.left;
+    else if (m.left === null && m.right !== null) m.winner = m.right;
+    r0.push(m);
+  }
+  rounds.push(r0);
+  let prev = r0;
+  for (let r = 1; r < totalRounds; r++) {
+    const round = [];
+    for (let i = 0; i < prev.length; i += 2) {
+      round.push({
+        id: newMatchId(), roundIdx: r, matchIdx: i/2, repechage: true,
+        left: null, right: null,
+        leftFrom: prev[i].id, rightFrom: prev[i+1] ? prev[i+1].id : null, winner: null,
+      });
+    }
+    rounds.push(round);
+    prev = round;
+  }
+
+  const newKey = JSON.stringify(r0.map(m => [m.left, m.right]));
+  // Only rebuild if structure changed (avoids wiping picks on every render)
+  if (existingKey !== newKey) {
+    state.repechageRounds = rounds;
+  }
+}
+
+function propagateRepechage() {
+  let changed = true, guard = 0;
+  while (changed && guard < 50) {
+    changed = false; guard++;
+    for (const round of state.repechageRounds) {
+      for (const m of round) {
+        ['left','right'].forEach(side => {
+          const from = side === 'left' ? m.leftFrom : m.rightFrom;
+          if (!from) return;
+          const feeder = findMatch(from);
+          if (feeder && feeder.winner && feeder.winner !== '__bye__') {
+            if (m[side] !== feeder.winner) { m[side] = feeder.winner; changed = true; }
+          } else if (feeder && feeder.winner === '__bye__') {
+            if (m[side] !== null) { m[side] = null; changed = true; }
+          }
+        });
+        const leftSettled  = m.leftFrom  ? slotSettled(m,'left')  : true;
+        const rightSettled = m.rightFrom ? slotSettled(m,'right') : true;
+        if (m.winner === null && leftSettled && rightSettled) {
+          if (m.left === null && m.right === null) m.winner = '__bye__';
+          else if (m.left !== null && m.right === null) m.winner = m.left;
+          else if (m.left === null && m.right !== null) m.winner = m.right;
+        }
+      }
+    }
+  }
+}
+
+// ── RENDER ───────────────────────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function voltarInput() { showScreen('screen-input'); }
+
+function renderBracket() {
+  // Build/refresh repechage when round 1 done
+  if (state.withRepesca) { buildRepechage(); propagateRepechage(); }
+
+  const container = document.getElementById('bracket-content');
+  container.innerHTML = '';
+
+  // Champion banner (if decided)
+  if (state.champion) {
+    const banner = document.createElement('div');
+    banner.className = 'champion-card';
+    banner.innerHTML = `
+      <div class="champion-crown">&#128081;</div>
+      <div class="champion-label">Champion</div>
+      <div class="champion-name">${state.champion}</div>
+      <button class="btn-save" onclick="salvarHistorico()">&#9201; Save to History</button>
+    `;
+    container.appendChild(banner);
+  }
+
+  const totalRounds = state.winnersRounds.length;
+
+  state.winnersRounds.forEach((round, ri) => {
+    container.appendChild(renderRoundSection(
+      roundName(ri, totalRounds), round, false,
+      ri === 0 && state.winnersRounds.every(rd => true)
+    ));
+  });
+
+  // Re-shuffle button (only meaningful before any pick is made)
+  const anyPick = state.winnersRounds.some(rd => rd.some(m =>
+    m.winner && m.winner !== '__bye__' && (m.leftFrom===null && m.rightFrom===null ? true : true)
+  ));
+  // Show reshuffle only if round 1 has no manual winners yet
+  const r1HasManual = state.winnersRounds[0].some(m => {
+    const realMatch = m.left !== null && m.right !== null;
+    return realMatch && m.winner !== null;
+  });
+  if (!r1HasManual) {
+    const actions = document.createElement('div');
+    actions.className = 'round-actions';
+    const btnR = document.createElement('button');
+    btnR.className = 'btn-reshuffle';
+    btnR.innerHTML = '&#8700; Re-shuffle';
+    btnR.onclick = gerarBracket;
+    actions.appendChild(btnR);
+    container.appendChild(actions);
+  }
+
+  // Repechage section
+  if (state.withRepesca && state.repechageRounds.length > 0) {
+    const rTotal = state.repechageRounds.length;
+    const divider = document.createElement('div');
+    divider.style.cssText = 'margin:36px 0 8px;border-top:1px solid var(--border);';
+    container.appendChild(divider);
+    state.repechageRounds.forEach((round, ri) => {
+      const label = (rTotal > 1 ? `Repechage &#8212; ${roundName(ri, rTotal)}` : 'Repechage');
+      container.appendChild(renderRoundSection(label, round, true, false));
+    });
+  }
+}
+
+function renderRoundSection(labelText, round, isRepechage, isFirst) {
+  const section = document.createElement('div');
+  section.className = 'round-section';
+
+  const allDecided = round.every(m => m.winner !== null);
+  const label = document.createElement('div');
+  label.className = 'round-label';
+  label.innerHTML = labelText +
+    (isRepechage ? ' <span class="badge-repesca">Repechage</span>' : '') +
+    (allDecided && round.length > 0 ? ' <span class="badge-complete">&#10003; Complete</span>' : '');
+  section.appendChild(label);
+
+  round.forEach(match => section.appendChild(renderMatch(match)));
+  return section;
+}
+
+function renderMatch(match) {
+  const card = document.createElement('div');
+  card.className = 'match-card';
+
+  const leftSlot  = resolveSlot(match, 'left');
+  const rightSlot = resolveSlot(match, 'right');
+
+  const isByeVsBye = leftSlot.isBye && rightSlot.isBye;
+  if (isByeVsBye) card.classList.add('match-bye');
+  if (leftSlot.isPlaceholder || rightSlot.isPlaceholder) card.classList.add('has-placeholder');
+
+  function makeSlot(side, slotInfo) {
+    const div = document.createElement('div');
+    const name = slotInfo.name;
+    const isWinner = match.winner && match.winner !== '__bye__' && match.winner === name && name !== null;
+    const isLoser  = match.winner && match.winner !== '__bye__' && name && match.winner !== name && !slotInfo.isBye && !slotInfo.isPlaceholder;
+
+    div.className = [
+      'match-slot', side,
+      slotInfo.isBye ? 'bye-slot' : '',
+      slotInfo.isPlaceholder ? 'placeholder' : '',
+      isWinner ? 'winner' : '',
+      isLoser ? 'loser' : '',
+    ].filter(Boolean).join(' ');
+
+    if (slotInfo.isBye) div.textContent = 'BYE';
+    else if (slotInfo.isPlaceholder) div.textContent = slotInfo.feederLabel || 'Winner';
+    else div.textContent = name;
+
+    // Seed badge
+    if (!slotInfo.isBye && !slotInfo.isPlaceholder && state.withSeeding && state.seeds.length > 0 && name) {
+      const seedIdx = state.seeds.indexOf(name);
+      if (seedIdx !== -1) {
+        const badge = document.createElement('span');
+        badge.className = 'seed-badge';
+        badge.textContent = seedIdx + 1;
+        if (side === 'left') div.prepend(badge);
+        else div.appendChild(badge);
+      }
+    }
+
+    // Click to pick winner (only real, decided players)
+    if (!slotInfo.isBye && !slotInfo.isPlaceholder && name) {
+      div.onclick = () => selectWinner(match.id, side);
+    }
+    return div;
+  }
+
+  const vs = document.createElement('div');
+  vs.className = 'match-vs';
+  vs.innerHTML = '&#9876;';
+
+  card.appendChild(makeSlot('left', leftSlot));
+  card.appendChild(vs);
+  card.appendChild(makeSlot('right', rightSlot));
+  return card;
+}
+
+// ── HISTORY ──────────────────────────────────────────────────────────────────
+function salvarHistorico() {
+  const entry = {
+    champion: state.champion,
+    participants: state.totalParticipants,
+    withRepesca: state.withRepesca,
+    withSeeding: state.withSeeding,
+    date: new Date().toLocaleDateString('en-US'),
+    time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+  };
+  history.unshift(entry);
+  localStorage.setItem('chaveamento_history', JSON.stringify(history));
+  alert(`"${state.champion}" saved to history!`);
+}
+
+function showHistory() {
+  const list = document.getElementById('history-list');
+  if (history.length === 0) {
+    list.innerHTML = '<div class="history-empty">No brackets saved yet.</div>';
+  } else {
+    list.innerHTML = history.map(h => `
+      <div class="history-item">
+        <div>
+          <div class="champ">&#127942; ${h.champion}</div>
+          <div class="meta">${h.participants} participant${h.participants !== 1 ? 's' : ''}${h.withRepesca ? ' &middot; repechage' : ''}${h.withSeeding ? ' &middot; seeding' : ''} &middot; ${h.date} at ${h.time}</div>
+        </div>
+        <span class="gold-tag">Champion</span>
+      </div>
+    `).join('');
+  }
+  showScreen('screen-history');
+}
+</script>
+</body>
+</html>
